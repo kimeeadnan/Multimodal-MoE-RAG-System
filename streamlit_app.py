@@ -46,7 +46,7 @@ with st.sidebar:
     if has_gpu:
         st.success("GPU detected", icon="🟢")
     else:
-        st.warning("No GPU detected — answering is disabled", icon="🟠")
+        st.warning("No GPU detected", icon="🟠")
 
     st.header("Retrieval")
     n_pages = st.slider("Pages passed to VLM", 1, 6, 3)
@@ -143,9 +143,7 @@ with tab_ask:
         key=f"q_{selected_gold['qid'] if selected_gold else 'free'}",
     )
 
-    if not has_gpu:
-        st.caption("Answering needs a CUDA GPU with model weights and the FAISS index.")
-    if st.button("Answer", type="primary", disabled=not has_gpu):
+    if st.button("Answer", type="primary"):
         if not question.strip():
             st.warning("Type a question first.")
             st.stop()
