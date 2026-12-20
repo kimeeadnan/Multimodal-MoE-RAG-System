@@ -24,24 +24,8 @@ st.set_page_config(page_title="Multimodal MoE-RAG", page_icon="📄", layout="wi
 EXPERT_COLOR = {"visual": "#7c3aed", "text": "#0ea5e9", "keyword": "#f59e0b"}
 
 
-def _gpu_available() -> bool:
-    try:
-        import torch
-
-        return torch.cuda.is_available()
-    except Exception:
-        return False
-
-
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.header("Backend")
-    has_gpu = _gpu_available()
-    if has_gpu:
-        st.success("GPU detected", icon="🟢")
-    else:
-        st.warning("No GPU detected", icon="🟠")
-
     st.header("Retrieval")
     n_pages = st.slider("Pages passed to VLM", 1, 6, 3)
     use_weaviate_router = st.checkbox("Weaviate narrowing for text/keyword", value=True)
