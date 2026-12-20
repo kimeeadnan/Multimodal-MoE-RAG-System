@@ -1,4 +1,4 @@
 """
-Small serving helpers (e.g. Streamlit demos) that reuse the core RAG pipeline.
+Small serving helpers (e.g. the Streamlit UI) that reuse the core RAG pipeline.
 """
 

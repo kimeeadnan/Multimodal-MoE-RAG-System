@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch the Streamlit UI. Demo mode works on CPU with only requirements-ui.txt installed.
+# Launch the Streamlit UI. Opens on any machine; answering needs a GPU.
 set -e
 cd "$(dirname "$0")"
 if [ ! -d .venv ]; then

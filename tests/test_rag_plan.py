@@ -1,4 +1,4 @@
-"""Tests for RetrievalPlan building, Weaviate enrichment fallbacks and the CPU demo service."""
+"""Tests for RetrievalPlan building, Weaviate enrichment fallbacks and text chunking."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from m3docrag.routing.rag_plan import (
     build_retrieval_plan,
     enrich_plan_with_weaviate_doc_ids,
 )
-from m3docrag.serve.demo_service import DemoConfig, DemoM3DocVQAService
 
 
 def test_visual_plan_is_never_filtered():
@@ -56,12 +55,3 @@ def test_chunk_text_covers_input():
     assert all(len(c) <= 200 for c in chunks)
     assert chunks[0].startswith("w0") and chunks[-1].endswith("w999")
 
-
-def test_demo_service_output_shape():
-    svc = DemoM3DocVQAService(DemoConfig(n_retrieval_pages_default=3))
-    out = svc.answer("Who directed Jaws?")
-    assert out["router_expert"] == "keyword"
-    assert len(out["page_retrieval_results"]) == 3
-    assert len(out["page_images"]) == 3
-    assert set(d for d, _, _ in out["page_retrieval_results_raw"]) <= set(out["router_doc_ids_filter"])
-    assert abs(sum(out["router_features"]["gate_scores"].values()) - 1) < 1e-3

@@ -453,11 +453,11 @@ For a **full dev** eval, omit `--data_len` (and expect long runtime). Partial `-
 
 ## 11. Document changelog (insert-only; newest first)
 
-### 2026-12-20 — Missing modules restored + CPU demo UI
+### 2026-12-20 — Missing modules restored + Streamlit UI
 
 - Added the router package that the pipeline already imported but was never committed: `src/m3docrag/routing/moe_router.py` (rule-based router + soft gate scores) and `rag_plan.py` (Weaviate allow-list with fallback to no filter on error or < 2 docs).
 - Added `src/m3docrag/retrieval/weaviate_mmqa.py`, `examples/run_weaviate_index_mmqa.py`, `docker-compose.weaviate.yml`.
-- New `src/m3docrag/serve/demo_service.py` + rebuilt `streamlit_app.py` (Ask / Router playground / Benchmark results tabs, page thumbnails, Demo vs GPU mode). Run with `./run_ui.sh`.
+- Rebuilt `streamlit_app.py` (Ask / Router playground / Benchmark results tabs, retrieved page thumbnails, GPU status). Run with `./run_ui.sh`.
 - `m3docrag.retrieval` now imports ColPali lazily so the router, UI and tests run without torch.
 - Router fix: "picture" removed from visual cues ("Best Picture" was mis-routed to `visual`).
 

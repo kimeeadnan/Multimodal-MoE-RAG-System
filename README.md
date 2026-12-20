@@ -1,6 +1,6 @@
 # Multimodal MoE-RAG System
 
-Extension of M3DocRAG with a **Mixture-of-Experts retrieval router** and a Streamlit demo.
+Extension of M3DocRAG with a **Mixture-of-Experts retrieval router** and a Streamlit UI.
 
 | Expert | When | Retrieval |
 |---|---|---|
@@ -9,18 +9,17 @@ Extension of M3DocRAG with a **Mixture-of-Experts retrieval router** and a Strea
 | `text` | everything else | Weaviate dense (BGE-small) → doc allow-list → ColPali |
 
 Code: `src/m3docrag/routing/` (router + plan), `src/m3docrag/retrieval/weaviate_mmqa.py`,
-`src/m3docrag/serve/` (GPU service + CPU demo service), `streamlit_app.py`.
+`src/m3docrag/serve/` (single-query service), `streamlit_app.py`.
 Status, commands and dev-set results: [PROGRESS_REPORT.md](PROGRESS_REPORT.md).
 
-## Quick start: UI without a GPU
+## Quick start: UI
 
 ```bash
 ./run_ui.sh          # creates .venv from requirements-ui.txt, opens http://localhost:8501
 ```
 
-Demo mode runs the real router; retrieval, page images and answers are mocked.
-Switch to **Full pipeline (GPU)** in the sidebar when weights, embeddings and the FAISS index exist
-(see PROGRESS_REPORT.md §8). Tests: `pytest` (no GPU needed).
+The UI (router playground, benchmark results, settings) opens on any machine. Answering questions
+needs a GPU plus weights, embeddings and the FAISS index (see PROGRESS_REPORT.md §8). Tests: `pytest` (no GPU needed).
 
 ---
 

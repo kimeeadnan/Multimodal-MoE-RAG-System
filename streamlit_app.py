@@ -1,13 +1,11 @@
 """Streamlit UI for the Multimodal MoE-RAG system (M3DocVQA).
 
-Two backends:
-- Demo (CPU): real MoE router + mock retrieval/generation. Runs anywhere.
-- Full pipeline (GPU): ColPali + FAISS + Weaviate + Qwen2-VL.
+Pipeline: MoE router -> (Weaviate narrowing) -> ColPali + FAISS -> Qwen2-VL.
+Answering needs a GPU + weights; the rest of the UI loads anywhere.
 
     streamlit run streamlit_app.py
 """
 
-import os
 from pathlib import Path
 
 import jsonlines
@@ -20,7 +18,6 @@ from m3docrag.routing.moe_router import (
     example_routing_cases,
     features_to_dict,
 )
-from m3docrag.serve.demo_service import SAMPLE_EXAMPLES, DemoConfig, DemoM3DocVQAService
 from m3docrag.utils.paths import LOCAL_DATA_DIR
 
 st.set_page_config(page_title="Multimodal MoE-RAG", page_icon="📄", layout="wide")
@@ -45,20 +42,18 @@ def _gpu_available() -> bool:
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
     st.header("Backend")
-    default_mode = os.getenv("M3DOCRAG_MODE", "gpu" if _gpu_available() else "demo")
-    mode = st.radio(
-        "Mode",
-        ["Demo (CPU, mock models)", "Full pipeline (GPU)"],
-        index=0 if default_mode == "demo" else 1,
-    )
-    demo_mode = mode.startswith("Demo")
+    has_gpu = _gpu_available()
+    if has_gpu:
+        st.success("GPU detected", icon="🟢")
+    else:
+        st.warning("No GPU detected — answering is disabled", icon="🟠")
 
     st.header("Retrieval")
     n_pages = st.slider("Pages passed to VLM", 1, 6, 3)
     use_weaviate_router = st.checkbox("Weaviate narrowing for text/keyword", value=True)
     weaviate_top_k_docs = st.slider("Weaviate top-k docs", 5, 50, 20)
 
-    with st.expander("GPU pipeline settings", expanded=not demo_mode):
+    with st.expander("Model & index settings", expanded=False):
         model_name = st.text_input("VQA model", value="Qwen2-VL-7B-Instruct")
         retrieval_adapter = st.text_input("ColPali adapter", value="colpali-v1.2")
         retrieval_backbone = st.text_input("ColPali backbone", value="colpaligemma-3b-pt-448-base")
@@ -84,14 +79,6 @@ def get_gpu_service(**kw):
 
 
 def get_service():
-    if demo_mode:
-        return DemoM3DocVQAService(
-            DemoConfig(
-                n_retrieval_pages_default=n_pages,
-                use_weaviate_router=use_weaviate_router,
-                weaviate_top_k_docs=weaviate_top_k_docs,
-            )
-        )
     return get_gpu_service(
         split=split,
         embedding_name=embedding_name,
@@ -111,7 +98,7 @@ def get_service():
 def load_gold_examples(split: str, limit: int):
     path = Path(LOCAL_DATA_DIR) / "m3-docvqa" / "multimodalqa" / f"MMQA_{split}.jsonl"
     if not path.is_file():
-        return SAMPLE_EXAMPLES, None
+        return [], None
     out = []
     with jsonlines.open(path) as reader:
         for i, obj in enumerate(reader):
@@ -124,13 +111,6 @@ def load_gold_examples(split: str, limit: int):
 # ---------------------------------------------------------------- header
 st.title("📄 Multimodal MoE-RAG over documents")
 st.caption("MoE router (visual / text / keyword) → ColPali + FAISS page retrieval → Qwen2-VL answer")
-
-if demo_mode:
-    st.info(
-        "**Demo mode** — the MoE router is real; page retrieval, page images and the answer "
-        "are mocked so the UI runs without a GPU, model weights or the dataset.",
-        icon="🧪",
-    )
 
 cols = st.columns(3)
 for c, e in zip(cols, EXPERTS):
@@ -147,9 +127,9 @@ tab_ask, tab_router, tab_results = st.tabs(["Ask", "Router playground", "Benchma
 with tab_ask:
     gold_examples, gold_path = load_gold_examples(split, int(gold_load_limit))
     selected_gold = None
+    if use_gold_question and not gold_examples:
+        st.caption("MMQA gold file not found (set LOCAL_DATA_DIR) — type a question instead.")
     if use_gold_question and gold_examples:
-        if gold_path is None:
-            st.caption("MMQA gold file not found — using built-in sample questions.")
         labels = [f"{i}: {ex['question'][:90]}" for i, ex in enumerate(gold_examples)]
         idx = st.selectbox("Gold question", range(len(labels)), format_func=lambda i: labels[i])
         selected_gold = gold_examples[idx]
@@ -163,7 +143,9 @@ with tab_ask:
         key=f"q_{selected_gold['qid'] if selected_gold else 'free'}",
     )
 
-    if st.button("Answer", type="primary"):
+    if not has_gpu:
+        st.caption("Answering needs a CUDA GPU with model weights and the FAISS index.")
+    if st.button("Answer", type="primary", disabled=not has_gpu):
         if not question.strip():
             st.warning("Type a question first.")
             st.stop()
@@ -172,7 +154,7 @@ with tab_ask:
                 out = get_service().answer(question, n_retrieval_pages=n_pages)
         except Exception as e:
             st.error(f"Pipeline failed to load/run: {e}")
-            st.caption("No GPU / weights here? Switch to **Demo** mode in the sidebar.")
+            st.caption("Needs a CUDA GPU, model weights in LOCAL_MODEL_DIR and the FAISS index.")
             st.stop()
 
         expert = out["router_expert"]

@@ -1,4 +1,4 @@
-# Minimal deps to run the Streamlit UI in Demo (CPU) mode — no GPU / torch needed.
+# Minimal deps to open the Streamlit UI (no GPU / torch needed to view it).
 streamlit>=1.40
 pandas
 pillow
