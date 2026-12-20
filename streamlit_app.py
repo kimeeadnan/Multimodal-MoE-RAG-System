@@ -13,7 +13,6 @@ import pandas as pd
 import streamlit as st
 
 from m3docrag.routing.moe_router import (
-    EXPERTS,
     decide_route,
     example_routing_cases,
     features_to_dict,
@@ -23,11 +22,6 @@ from m3docrag.utils.paths import LOCAL_DATA_DIR
 st.set_page_config(page_title="Multimodal MoE-RAG", page_icon="📄", layout="wide")
 
 EXPERT_COLOR = {"visual": "#7c3aed", "text": "#0ea5e9", "keyword": "#f59e0b"}
-EXPERT_DESC = {
-    "visual": "ColPali + FAISS over all page images (no narrowing)",
-    "text": "Weaviate dense (BGE-small) → doc allow-list → ColPali",
-    "keyword": "Weaviate BM25 → doc allow-list → ColPali",
-}
 
 
 def _gpu_available() -> bool:
@@ -110,16 +104,7 @@ def load_gold_examples(split: str, limit: int):
 
 # ---------------------------------------------------------------- header
 st.title("📄 Multimodal MoE-RAG over documents")
-st.caption("MoE router (visual / text / keyword) → ColPali + FAISS page retrieval → Qwen2-VL answer")
 
-cols = st.columns(3)
-for c, e in zip(cols, EXPERTS):
-    c.markdown(
-        f"<div style='border-left:4px solid {EXPERT_COLOR[e]};padding:4px 10px'>"
-        f"<b>{e}</b><br><span style='font-size:0.85em;opacity:0.75'>{EXPERT_DESC[e]}</span></div>",
-        unsafe_allow_html=True,
-    )
-st.write("")
 
 tab_ask, tab_router, tab_results = st.tabs(["Ask", "Router playground", "Benchmark results"])
 
