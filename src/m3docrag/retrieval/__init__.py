@@ -15,4 +15,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-from .colpali import ColPaliRetrievalModel
+
+
+def __getattr__(name):
+    # Lazy: keep `import m3docrag.retrieval.weaviate_mmqa` free of torch/colpali.
+    if name == "ColPaliRetrievalModel":
+        from .colpali import ColPaliRetrievalModel
+
+        return ColPaliRetrievalModel
+    raise AttributeError(name)

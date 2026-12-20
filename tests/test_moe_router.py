@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from m3docrag.routing.moe_router import decide_route, example_routing_cases, route_expert
+from m3docrag.routing.moe_router import (
+    decide_route,
+    example_routing_cases,
+    route_expert,
+)
 
 
 @pytest.mark.parametrize(

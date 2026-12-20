@@ -19,7 +19,6 @@ from m3docrag.retrieval.weaviate_mmqa import (
     DEFAULT_EMBED_MODEL,
     connect_weaviate,
 )
-from m3docrag.rag.base import RAGModelBase
 from m3docrag.routing.moe_router import features_to_dict
 from m3docrag.routing.rag_plan import (
     build_retrieval_plan,
@@ -275,6 +274,7 @@ class SingleQueryM3DocVQAService:
                 {"doc_id": doc_id, "page_idx": page_idx, "score": score}
                 for (doc_id, page_idx, score) in retrieval_results
             ],
+            "page_images": images,
             "pred_answer": answer_text,
             "time_retrieval": time_retrieval,
             "time_qa": time_qa,

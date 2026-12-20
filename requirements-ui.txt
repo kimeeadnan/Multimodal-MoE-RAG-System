@@ -1,0 +1,11 @@
+# Minimal deps to run the Streamlit UI in Demo (CPU) mode — no GPU / torch needed.
+streamlit>=1.40
+pandas
+pillow
+jsonlines
+python-dotenv
+loguru
+numpy
+scipy
+word2number
+pytest

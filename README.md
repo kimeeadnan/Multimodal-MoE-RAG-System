@@ -1,3 +1,29 @@
+# Multimodal MoE-RAG System
+
+Extension of M3DocRAG with a **Mixture-of-Experts retrieval router** and a Streamlit demo.
+
+| Expert | When | Retrieval |
+|---|---|---|
+| `visual` | structural cue (page / figure / table / image …) | ColPali + FAISS over all pages |
+| `keyword` | wh-question or short entity query | Weaviate BM25 → doc allow-list → ColPali |
+| `text` | everything else | Weaviate dense (BGE-small) → doc allow-list → ColPali |
+
+Code: `src/m3docrag/routing/` (router + plan), `src/m3docrag/retrieval/weaviate_mmqa.py`,
+`src/m3docrag/serve/` (GPU service + CPU demo service), `streamlit_app.py`.
+Status, commands and dev-set results: [PROGRESS_REPORT.md](PROGRESS_REPORT.md).
+
+## Quick start: UI without a GPU
+
+```bash
+./run_ui.sh          # creates .venv from requirements-ui.txt, opens http://localhost:8501
+```
+
+Demo mode runs the real router; retrieval, page images and answers are mocked.
+Switch to **Full pipeline (GPU)** in the sidebar when weights, embeddings and the FAISS index exist
+(see PROGRESS_REPORT.md §8). Tests: `pytest` (no GPU needed).
+
+---
+
 # M3DocRAG
 
 Code for [M3DocRAG: Multi-modal Retrieval is What You Need for Multi-page Multi-document Understanding](https://m3docrag.github.io/)

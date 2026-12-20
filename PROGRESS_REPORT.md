@@ -453,6 +453,14 @@ For a **full dev** eval, omit `--data_len` (and expect long runtime). Partial `-
 
 ## 11. Document changelog (insert-only; newest first)
 
+### 2026-12-20 — Missing modules restored + CPU demo UI
+
+- Added the router package that the pipeline already imported but was never committed: `src/m3docrag/routing/moe_router.py` (rule-based router + soft gate scores) and `rag_plan.py` (Weaviate allow-list with fallback to no filter on error or < 2 docs).
+- Added `src/m3docrag/retrieval/weaviate_mmqa.py`, `examples/run_weaviate_index_mmqa.py`, `docker-compose.weaviate.yml`.
+- New `src/m3docrag/serve/demo_service.py` + rebuilt `streamlit_app.py` (Ask / Router playground / Benchmark results tabs, page thumbnails, Demo vs GPU mode). Run with `./run_ui.sh`.
+- `m3docrag.retrieval` now imports ColPali lazily so the router, UI and tests run without torch.
+- Router fix: "picture" removed from visual cues ("Best Picture" was mis-routed to `visual`).
+
 ### 2026-04-02 — FAISS MaxSim neighbor count + IVF `nprobe` + retrieval defaults
 
 - **`src/m3docrag/rag/base.py`:** FAISS `index.search` now uses **`nn_k`** token neighbors per query token (default `max(64, n_retrieval_pages × 16)`, never less than `n_retrieval_pages`). The final list is still the top **`n_retrieval_pages` pages**. Previously `k` for search equaled page count, which starved MaxSim.
