@@ -453,6 +453,14 @@ For a **full dev** eval, omit `--data_len` (and expect long runtime). Partial `-
 
 ## 11. Document changelog (insert-only; newest first)
 
+### 2026-12-20 — Upload your own documents
+
+- UI *Ask* tab: **My documents** (upload PDF/PNG/JPG → page previews → Index → ask) or **M3DocVQA corpus**.
+- `SingleQueryM3DocVQAService.add_document / remove_document`; `answer(..., source="uploaded"|"corpus")`. Uploaded docs use exact ColPali MaxSim (no FAISS); the corpus dataset and FAISS index are now optional at startup.
+- `src/m3docrag/utils/pdf_render.py`: PDF rendering via `pypdfium2` (no poppler needed).
+- New sidebar setting: ColPali device (`cpu` default to save VRAM, `cuda` for faster indexing).
+- Fix: `colpali.encode_images(return_doclens=True)` was missing its `return`.
+
 ### 2026-12-20 — Missing modules restored + Streamlit UI
 
 - Added the router package that the pipeline already imported but was never committed: `src/m3docrag/routing/moe_router.py` (rule-based router + soft gate scores) and `rag_plan.py` (Weaviate allow-list with fallback to no filter on error or < 2 docs).

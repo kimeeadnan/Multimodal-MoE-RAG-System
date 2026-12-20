@@ -57,6 +57,8 @@ class SingleQueryConfig:
     retrieval_backbone_name_or_path: str = "colpaligemma-3b-pt-448-base"
     retrieval_adapter_name_or_path: str = "colpali-v1.2"
     bits: int = 4
+    # Device for ColPali. "cpu" saves VRAM for Qwen2-VL; "cuda" makes indexing uploads much faster.
+    retrieval_device: str = "cpu"
 
 
 class SingleQueryM3DocVQAService:
@@ -67,6 +69,9 @@ class SingleQueryM3DocVQAService:
     def __init__(self, config: SingleQueryConfig):
         self.config = config
         self._doc_images_cache: Dict[str, List[Any]] = {}
+        # User-uploaded documents: doc_id -> [n_pages, n_tokens, dim] and page images.
+        self.user_docid2embs: Dict[str, torch.Tensor] = {}
+        self.user_doc_images: Dict[str, List[Any]] = {}
 
         if self.config.retrieval_model_type != "colpali":
             raise NotImplementedError(
@@ -84,7 +89,12 @@ class SingleQueryM3DocVQAService:
             retrieval_model_type=self.config.retrieval_model_type,
             embedding_name=self.config.embedding_name,
         )
-        self.dataset = M3DocVQADataset(args=args)
+        # The M3DocVQA corpus is optional: without it, only uploaded documents are searchable.
+        try:
+            self.dataset = M3DocVQADataset(args=args)
+        except Exception as e:
+            logger.warning(f"M3DocVQA dataset unavailable (uploads only): {e}")
+            self.dataset = None
 
         # Retrieval: ColPali (keep on CPU to preserve GPU memory).
         retrieval_model = ColPaliRetrievalModel(
@@ -93,7 +103,7 @@ class SingleQueryM3DocVQAService:
             adapter_name_or_path=Path(LOCAL_MODEL_DIR)
             / self.config.retrieval_adapter_name_or_path,
         )
-        retrieval_model.model = retrieval_model.model.to(torch.device("cpu"))
+        retrieval_model.model = retrieval_model.model.to(torch.device(self.config.retrieval_device))
 
         # VQA model: Qwen2-VL (on GPU / accelerator device)
         if "florence" in self.config.model_name_or_path.lower():
@@ -133,7 +143,12 @@ class SingleQueryM3DocVQAService:
         )
 
         # FAISS index + token->page mapping (low-memory variant)
-        self.faiss_index, self.token2pageuid = self._load_faiss_and_token2pageuid()
+        self.faiss_index, self.token2pageuid = None, []
+        if self.dataset is not None:
+            try:
+                self.faiss_index, self.token2pageuid = self._load_faiss_and_token2pageuid()
+            except Exception as e:
+                logger.warning(f"FAISS corpus index unavailable (uploads only): {e}")
 
         # Optional Weaviate router
         self.weaviate_client = None
@@ -210,16 +225,41 @@ class SingleQueryM3DocVQAService:
             self._doc_images_cache[doc_id] = self.dataset.get_images_from_doc_id(doc_id)
         return self._doc_images_cache[doc_id]
 
+    @property
+    def corpus_available(self) -> bool:
+        return self.faiss_index is not None
+
+    @torch.inference_mode()
+    def add_document(self, doc_id: str, page_images: List[Any], batch_size: int = 2) -> int:
+        """Embed an uploaded document's pages with ColPali and make it searchable."""
+        embs = self.rag_model.retrieval_model.encode_images(
+            images=page_images, batch_size=batch_size, to_cpu=True
+        )
+        self.user_docid2embs[doc_id] = torch.stack(embs)
+        self.user_doc_images[doc_id] = list(page_images)
+        return len(page_images)
+
+    def remove_document(self, doc_id: str) -> None:
+        self.user_docid2embs.pop(doc_id, None)
+        self.user_doc_images.pop(doc_id, None)
+
     @torch.inference_mode()
     def answer(
         self,
         query: str,
         *,
         n_retrieval_pages: Optional[int] = None,
+        source: str = "uploaded",
     ) -> Dict[str, Any]:
+        """Answer ``query`` over ``source``: "uploaded" documents or the M3DocVQA "corpus"."""
         n_retrieval_pages = (
             n_retrieval_pages if n_retrieval_pages is not None else self.config.n_retrieval_pages_default
         )
+
+        if source == "uploaded":
+            return self._answer_uploaded(query, n_retrieval_pages)
+        if not self.corpus_available:
+            raise RuntimeError("M3DocVQA corpus index not loaded; upload documents instead.")
 
         plan = build_retrieval_plan(query)
         if self.config.use_weaviate_router and self.weaviate_client is not None:
@@ -254,6 +294,28 @@ class SingleQueryM3DocVQAService:
             if 0 <= page_idx < len(page_images):
                 images.append(page_images[page_idx])
 
+        return self._generate(query, plan, retrieval_results, images, time_retrieval)
+
+    def _answer_uploaded(self, query: str, n_retrieval_pages: int) -> Dict[str, Any]:
+        if not self.user_docid2embs:
+            raise RuntimeError("No uploaded documents indexed yet.")
+        # Router still runs for diagnostics; Weaviate narrowing only applies to the corpus.
+        plan = build_retrieval_plan(query)
+        t0 = time.perf_counter()
+        retrieval_results = self.rag_model.retrieve_pages_from_docs(
+            query=query,
+            docid2embs=self.user_docid2embs,
+            n_return_pages=n_retrieval_pages,
+        )
+        time_retrieval = time.perf_counter() - t0
+        images = [
+            self.user_doc_images[d][p]
+            for d, p, _ in retrieval_results
+            if 0 <= p < len(self.user_doc_images.get(d, []))
+        ]
+        return self._generate(query, plan, retrieval_results, images, time_retrieval)
+
+    def _generate(self, query, plan, retrieval_results, images, time_retrieval) -> Dict[str, Any]:
         if "florence" in self.config.model_name_or_path.lower():
             text_input = query
         else:

@@ -18,8 +18,12 @@ Status, commands and dev-set results: [PROGRESS_REPORT.md](PROGRESS_REPORT.md).
 ./run_ui.sh          # creates .venv from requirements-ui.txt, opens http://localhost:8501
 ```
 
-The UI (router playground, benchmark results, settings) opens on any machine. Answering questions
-needs a GPU plus weights, embeddings and the FAISS index (see PROGRESS_REPORT.md §8). Tests: `pytest` (no GPU needed).
+**Ask over your own documents:** in the *Ask* tab choose **My documents**, upload PDFs or page images,
+click **Index**, then ask. Pages are embedded with ColPali on the fly (exact MaxSim, no FAISS needed)
+and the top pages go to Qwen2-VL. Switch to **M3DocVQA corpus** to query the pre-built FAISS index.
+
+The UI opens on any machine; indexing and answering need a GPU and the model weights in
+`LOCAL_MODEL_DIR` (corpus mode also needs the embeddings + FAISS index, see PROGRESS_REPORT.md §8). Tests: `pytest` (no GPU needed).
 
 ---
 

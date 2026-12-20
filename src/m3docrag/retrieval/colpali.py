@@ -124,7 +124,7 @@ def encode_images(
         doc_embs.extend(list(torch.unbind(embeddings_doc)))
 
     if return_doclens:
-        doc_embs, doclens
+        return doc_embs, doclens
     else:
         return doc_embs
 
