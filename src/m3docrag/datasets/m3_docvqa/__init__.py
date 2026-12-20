@@ -14,13 +14,5 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-from .evaluate import evaluate_prediction_file, evaluate_predictions
-
-
-def __getattr__(name):
-    # Lazy: keep `evaluate` importable without torch / HF datasets.
-    if name == "M3DocVQADataset":
-        from .dataset import M3DocVQADataset
-
-        return M3DocVQADataset
-    raise AttributeError(name)
+from .dataset import M3DocVQADataset
+from .evaluate import evaluate_predictions, evaluate_prediction_file

@@ -62,17 +62,17 @@ Our **M3DocRAG** framework consists of three stages: (1) document embedding, (2)
 
 ## Package
 
-Python 3.10+:
+We assume Conda has been installed:
 
 ```bash
-git clone https://github.com/kimeeadnan/Multimodal-MoE-RAG-System.git
-cd Multimodal-MoE-RAG-System
-pip install -e .            # add ".[gpu]" for flash-attn on Ampere/Hopper GPUs
-cp .env.example .env        # then edit the paths
+git clone <REPO_URL>
+cd m3docrag-release
+pip install -e .
 
-# Poppler is only needed by the original batch embedding scripts (pdf2image);
-# the UI renders PDFs with pypdfium2 and does not need it.
-# apt-get install poppler-utils   (or: conda install -y poppler)
+# Install Poppler (for pdf2image; check [https://pdf2image.readthedocs.io/en/latest/installation.html](https://pdf2image.readthedocs.io/en/latest/installation.html) for details)
+# conda install -y poppler
+# or
+# apt-get install poppler-utils
 ```
 
 ## Code structure

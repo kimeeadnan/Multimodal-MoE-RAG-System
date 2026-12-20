@@ -19,6 +19,7 @@ dependencies = [
     "setuptools==69.5",
     "transformers",
     "tokenizers",
+    "flash-attn==2.5.8",
     "bitsandbytes==0.43.1",
     "safetensors",
     "gpustat",
@@ -44,16 +45,7 @@ dependencies = [
     "datasets>=3.0.0",
     "python-dotenv",
     "streamlit",
-    "pandas",
-    "pillow",
-    "pytz",
-    "scipy",
-    "tqdm",
 ]
-
-[project.optional-dependencies]
-# Optional speed-up on Ampere/Hopper GPUs; code falls back to eager attention without it.
-gpu = ["flash-attn==2.5.8"]
 
 [tool.ruff]
 target-version = "py310"

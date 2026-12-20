@@ -376,7 +376,9 @@ def evaluate_prediction_file(prediction_path, gold_path='/job/datasets/m3-docvqa
         result = eval_scores_by_hop_types[hop_type]
         print(f"{hop_type}\t{hop_type_counts[hop_type]}\t{result['list_em']}\t{result['list_f1']}")
 
-        all_scores['hop_types'][hop_type] = {"count": hop_type_counts[hop_type], **result}
+        all_scores['hop_types'][hop_type] = {}
+
+        all_scores['hop_types'][hop_type][metric] = value
 
     question_type_counts = Counter(question_types.values())
     _, _, eval_scores_by_qtypes = evaluate_predictions(predicted_answers, gold_answers, question_types)
@@ -385,7 +387,9 @@ def evaluate_prediction_file(prediction_path, gold_path='/job/datasets/m3-docvqa
         result = eval_scores_by_qtypes[question_type]
         print(f"{question_type}\t{question_type_counts[question_type]}\t{result['list_em']}\t{result['list_f1']}")
 
-        all_scores['q_types'][question_type] = {"count": question_type_counts[question_type], **result}
+        all_scores['q_types'][question_type] = {}
+
+        all_scores['q_types'][question_type][metric] = value
 
 
     # return eval_scores
