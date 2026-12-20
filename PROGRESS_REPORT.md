@@ -453,6 +453,13 @@ For a **full dev** eval, omit `--data_len` (and expect long runtime). Partial `-
 
 ## 11. Document changelog (insert-only; newest first)
 
+### 2026-12-20 — Readiness fixes
+
+- **Eval exporter fixed** (`evaluate.py`): `hop_types` / `q_types` in `_eval_results.json` now store each type's own `list_em`, `list_f1` and `count` (previously one stale value was copied to every key — the caveat noted in §10). Re-run `evaluate_prediction_file` on existing prediction JSONs to regenerate correct files.
+- `flash-attn` moved to optional extra `pip install -e ".[gpu]"` (code already falls back to eager attention), so `pip install -e .` works without a CUDA build toolchain. Added missing direct deps (`pandas`, `pillow`, `pytz`, `scipy`, `tqdm`).
+- `.env.example` added; README setup uses the real repo URL.
+- `m3docrag.datasets.m3_docvqa` imports the dataset lazily, so the evaluator works without torch / HF datasets.
+
 ### 2026-12-20 — Upload your own documents
 
 - UI *Ask* tab: **My documents** (upload PDF/PNG/JPG → page previews → Index → ask) or **M3DocVQA corpus**.
